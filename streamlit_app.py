@@ -116,6 +116,12 @@ def _init_state():
         "pipeline_progress": 0,
         "version": 1,
         "history": [],
+        "override_gemini_key": "",
+        "override_serpapi_key": "",
+        "override_model": "",
+        "base_gemini_key": ob.GEMINI_API_KEY or "",
+        "base_serpapi_key": ob.SERPAPI_KEY or "",
+        "base_model": ob.AI_MODEL or "",
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -163,6 +169,26 @@ def validate_keys():
     if not ob.SERPAPI_KEY:
         missing.append("`SERPAPI_KEY` (in `.env` or Streamlit secrets)")
     return missing
+
+
+def apply_override_keys():
+    gemini = st.session_state.override_gemini_key.strip()
+    serp = st.session_state.override_serpapi_key.strip()
+    model = st.session_state.override_model.strip()
+
+    gemini_key = gemini or st.session_state.base_gemini_key
+    serp_key = serp or st.session_state.base_serpapi_key
+    model_name = model or st.session_state.base_model
+
+    if gemini_key:
+        os.environ["GEMINI_API_KEY"] = gemini_key
+        ob.GEMINI_API_KEY = gemini_key
+    if serp_key:
+        os.environ["SERPAPI_KEY"] = serp_key
+        ob.SERPAPI_KEY = serp_key
+    if model_name:
+        os.environ["GEMINI_MODEL"] = model_name
+        ob.AI_MODEL = model_name
 
 
 def _slugify_topic(topic):
@@ -233,6 +259,7 @@ def add_history_entry(action, topic, brief, meta_title, path):
 
 
 def run_stage1_pipeline(topic, location):
+    apply_override_keys()
     progress = st.progress(0, text="Starting research pipeline...")
 
     progress.progress(8, text="Fetching SERP data")
@@ -281,6 +308,7 @@ def run_stage1_pipeline(topic, location):
 
 
 def generate_outline_from_approved(topic, approved_distillation):
+    apply_override_keys()
     progress = st.progress(0, text="Generating meta title")
 
     progress.progress(20, text="Creating meta title")
@@ -317,6 +345,7 @@ def generate_outline_from_approved(topic, approved_distillation):
 
 
 def apply_feedback_update(user_feedback):
+    apply_override_keys()
     topic = st.session_state.topic
     current_brief = st.session_state.brief
     current_title = st.session_state.meta_title
@@ -405,6 +434,9 @@ def reset_all():
     st.session_state.last_error = ""
     st.session_state.log_text = ""
     st.session_state.history = []
+    st.session_state.override_gemini_key = ""
+    st.session_state.override_serpapi_key = ""
+    st.session_state.override_model = ""
     st.session_state.location = "United States"
     st.session_state.version = 1
 
@@ -442,6 +474,14 @@ with st.sidebar:
         st.rerun()
 
     st.caption("Use Run Stage 1 first. Stage 2 unlocks after approval.")
+
+    with st.expander("Use your own API keys", expanded=False):
+        st.caption("These overrides apply only to your session and are not saved.")
+        st.text_input("Gemini API key", key="override_gemini_key", type="password", help="Optional; leave blank to use the app secrets.")
+        st.text_input("SerpAPI key", key="override_serpapi_key", type="password")
+        st.text_input("Gemini model (optional)", key="override_model", placeholder="gemini-2.5-flash")
+
+    apply_override_keys()
 
 # Status timeline
 c1, c2, c3, c4 = st.columns(4)

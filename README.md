@@ -9,6 +9,7 @@ Interactive UI for your V6.1 two-stage outline pipeline.
 - Feedback loop with targeted revision controls
 - Download buttons for `.md`, clean `.txt`, and `.docx`
 - Session run history with restore + version downloads
+- Sidebar fields where each writer can paste their own API keys (never saved) when they open the app
 
 ## Local run
 1. Put keys in `.env`:
@@ -63,3 +64,4 @@ git push -u origin main
 - Saved outputs are written to `outlines/`.
 - The app reuses your existing core logic from `outline_builder.py`.
 - `.docx` files open directly in Microsoft Word and Google Docs.
+- Every writer can paste their own Gemini/SerpAPI keys and optional model in the sidebar overrides; these values exist only for that browser session and let you avoid sharing secrets.
