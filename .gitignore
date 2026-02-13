@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+
+# Local environment secrets
+.env
+.streamlit/secrets.toml
+
+# Generated outputs
+outlines/
+
+# Tooling
+.claude/
