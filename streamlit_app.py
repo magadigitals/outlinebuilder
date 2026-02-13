@@ -48,6 +48,11 @@ st.markdown(
   padding: .8rem .9rem;
   background: var(--paper);
 }
+.card-status {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+}
 .kicker { font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .metric { font-size: 1.15rem; font-weight: 650; color: var(--ink); }
 .small { color: var(--muted); font-size: .88rem; }
@@ -68,6 +73,33 @@ st.markdown(
   border: 1px solid #d7dce2;
   background: #f4f6f8;
   color: #536273;
+}
+.badge-progress {
+  display: inline-block;
+  padding: .12rem .48rem;
+  border-radius: 999px;
+  font-size: .74rem;
+  border: 1px solid #b8c4ff;
+  background: #ecf0ff;
+  color: #1d4ed8;
+}
+.badge-error {
+  display: inline-block;
+  padding: .12rem .48rem;
+  border-radius: 999px;
+  font-size: .74rem;
+  border: 1px solid #fbbf24;
+  background: #fff7d4;
+  color: #b45309;
+}
+.distillation-panel {
+  border-radius: 12px;
+  padding: 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-family: "Inter", "Segoe UI", sans-serif;
+  line-height: 1.5;
+  white-space: pre-line;
 }
 </style>
 """,
@@ -116,6 +148,13 @@ def _init_state():
         "pipeline_progress": 0,
         "version": 1,
         "history": [],
+        "stage_status": {
+            "research": "waiting",
+            "distillation": "waiting",
+            "approved": "waiting",
+            "final": "waiting",
+        },
+        "raw_distillation": "",
         "override_gemini_key": "",
         "override_serpapi_key": "",
         "override_model": "",
@@ -146,22 +185,6 @@ def run_with_logs(fn, *args, **kwargs):
     return result
 
 
-def stage_badge(done):
-    return "<span class='badge'>Done</span>" if done else "<span class='badge-wait'>Waiting</span>"
-
-
-def has_stage1():
-    return bool(st.session_state.distillation)
-
-
-def has_approved_stage1():
-    return bool(st.session_state.approved_distillation)
-
-
-def has_outline():
-    return bool(st.session_state.brief)
-
-
 def validate_keys():
     missing = []
     if not ob.GEMINI_API_KEY:
@@ -189,6 +212,50 @@ def apply_override_keys():
     if model_name:
         os.environ["GEMINI_MODEL"] = model_name
         ob.AI_MODEL = model_name
+
+
+def sanitize_distillation_text(text):
+    if not text:
+        return ""
+    sanitized = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            sanitized.append("")
+            continue
+        if re.fullmatch(r"[━─\-\=]{3,}", stripped):
+            continue
+        cleaned = re.sub(r"\*+", "", stripped)
+        cleaned = cleaned.replace("•", "-")
+        cleaned = re.sub(r"^\s*-\s*", "- ", cleaned)
+        sanitized.append(cleaned)
+    return "\n".join(line for line in sanitized if line is not None).strip()
+
+
+def set_stage_status(stage, status):
+    st.session_state.stage_status[stage] = status
+
+
+def badge_class_for_status(status):
+    if status == "done":
+        return "badge"
+    if status == "in progress":
+        return "badge-progress"
+    if status == "error":
+        return "badge-error"
+    return "badge-wait"
+
+
+def render_stage_card(title, stage_key):
+    status = st.session_state.stage_status.get(stage_key, "waiting")
+    label = status.title()
+    badge = badge_class_for_status(status)
+    return (
+        f"<div class='card'>"
+        f"  <div class='kicker'>{title}</div>"
+        f"  <div class='card-status'><span class='{badge}'>{label}</span></div>"
+        f"</div>"
+    )
 
 
 def _slugify_topic(topic):
@@ -260,6 +327,10 @@ def add_history_entry(action, topic, brief, meta_title, path):
 
 def run_stage1_pipeline(topic, location):
     apply_override_keys()
+    set_stage_status("research", "in progress")
+    set_stage_status("distillation", "waiting")
+    set_stage_status("approved", "waiting")
+    set_stage_status("final", "waiting")
     progress = st.progress(0, text="Starting research pipeline...")
 
     progress.progress(8, text="Fetching SERP data")
@@ -279,6 +350,7 @@ def run_stage1_pipeline(topic, location):
     competitor_log = ob.format_competitor_log(scraped)
     serp_summary = ob.format_serp_summary(serp_data)
 
+    set_stage_status("distillation", "in progress")
     progress.progress(75, text="Running Stage 1 distillation")
     distillation = run_with_logs(
         ob.run_stage1_distillation,
@@ -297,18 +369,23 @@ def run_stage1_pipeline(topic, location):
     st.session_state.scraped = scraped
     st.session_state.competitor_log = competitor_log
     st.session_state.serp_summary = serp_summary
-    st.session_state.distillation = distillation
+    st.session_state.raw_distillation = distillation
+    st.session_state.distillation = sanitize_distillation_text(distillation)
     st.session_state.approved_distillation = ""
     st.session_state.meta_title = ""
     st.session_state.brief = ""
     st.session_state.saved_path = ""
     st.session_state.version = 1
     st.session_state.history = []
+    set_stage_status("research", "done")
+    set_stage_status("distillation", "done")
     return None
 
 
 def generate_outline_from_approved(topic, approved_distillation):
     apply_override_keys()
+    set_stage_status("approved", "in progress")
+    set_stage_status("final", "in progress")
     progress = st.progress(0, text="Generating meta title")
 
     progress.progress(20, text="Creating meta title")
@@ -341,6 +418,8 @@ def generate_outline_from_approved(topic, approved_distillation):
     st.session_state.brief = brief
     st.session_state.saved_path = path
     add_history_entry("Initial generation", topic, brief, meta_title, path)
+    set_stage_status("approved", "done")
+    set_stage_status("final", "done")
     return None
 
 
@@ -439,6 +518,9 @@ def reset_all():
     st.session_state.override_model = ""
     st.session_state.location = "United States"
     st.session_state.version = 1
+    st.session_state.raw_distillation = ""
+    for key in st.session_state.stage_status:
+        st.session_state.stage_status[key] = "waiting"
 
 
 # Header
@@ -485,10 +567,10 @@ with st.sidebar:
 
 # Status timeline
 c1, c2, c3, c4 = st.columns(4)
-c1.markdown(f"<div class='card'><div class='kicker'>1. Research</div><div>{stage_badge(bool(st.session_state.serp_data))}</div></div>", unsafe_allow_html=True)
-c2.markdown(f"<div class='card'><div class='kicker'>2. Distillation</div><div>{stage_badge(has_stage1())}</div></div>", unsafe_allow_html=True)
-c3.markdown(f"<div class='card'><div class='kicker'>3. Approved</div><div>{stage_badge(has_approved_stage1())}</div></div>", unsafe_allow_html=True)
-c4.markdown(f"<div class='card'><div class='kicker'>4. Final Outline</div><div>{stage_badge(has_outline())}</div></div>", unsafe_allow_html=True)
+c1.markdown(render_stage_card("1. Research", "research"), unsafe_allow_html=True)
+c2.markdown(render_stage_card("2. Distillation", "distillation"), unsafe_allow_html=True)
+c3.markdown(render_stage_card("3. Approved", "approved"), unsafe_allow_html=True)
+c4.markdown(render_stage_card("4. Final Outline", "final"), unsafe_allow_html=True)
 
 if run_stage1_clicked:
     if not st.session_state.topic.strip():
@@ -512,9 +594,12 @@ with left:
         st.info("Run Stage 1 to generate the analysis report.")
     else:
         st.caption("Review and edit before approval.")
+        sanitized = st.session_state.approved_distillation or st.session_state.distillation
+        preview = sanitized.replace("\n", "<br>") if sanitized else "No distillation yet."
+        st.markdown(f"<div class='distillation-panel'>{preview}</div>", unsafe_allow_html=True)
         edited = st.text_area(
             "Approved distillation",
-            value=st.session_state.approved_distillation or st.session_state.distillation,
+            value=sanitized,
             height=360,
             key="distill_editor",
         )
