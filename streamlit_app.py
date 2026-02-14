@@ -591,6 +591,15 @@ c2.markdown(render_stage_card("2. Distillation", "distillation"), unsafe_allow_h
 c3.markdown(render_stage_card("3. Approved", "approved"), unsafe_allow_html=True)
 c4.markdown(render_stage_card("4. Final Outline", "final"), unsafe_allow_html=True)
 
+if st.session_state.distillation:
+    st.markdown(
+        "<div class='distillation-panel'>"
+        "<strong>Research distillation</strong><br>"
+        f"{st.session_state.distillation.replace(chr(10), '<br>')}"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
 if run_stage1_clicked:
     if not st.session_state.topic.strip():
         st.error("Enter a topic before running Stage 1.")
