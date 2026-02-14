@@ -225,11 +225,13 @@ def sanitize_distillation_text(text):
             continue
         if re.fullmatch(r"[━─\-\=]{3,}", stripped):
             continue
+        if stripped.startswith("#"):
+            stripped = stripped.lstrip("# ").strip()
         cleaned = re.sub(r"\*+", "", stripped)
         cleaned = cleaned.replace("•", "-")
         cleaned = re.sub(r"^\s*-\s*", "- ", cleaned)
         sanitized.append(cleaned)
-    return "\n".join(line for line in sanitized if line is not None).strip()
+    return "\n".join(line for line in sanitized if line is not None and line.strip()).strip()
 
 
 def set_stage_status(stage, status):
