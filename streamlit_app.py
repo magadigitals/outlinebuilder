@@ -591,11 +591,16 @@ c2.markdown(render_stage_card("2. Distillation", "distillation"), unsafe_allow_h
 c3.markdown(render_stage_card("3. Approved", "approved"), unsafe_allow_html=True)
 c4.markdown(render_stage_card("4. Final Outline", "final"), unsafe_allow_html=True)
 
-if st.session_state.distillation:
+if st.session_state.distillation or st.session_state.raw_distillation:
+    summary_text = (
+        st.session_state.distillation
+        or st.session_state.raw_distillation
+        or "Research summary unavailable."
+    )
     st.markdown(
         "<div class='distillation-panel'>"
         "<strong>Research distillation</strong><br>"
-        f"{st.session_state.distillation.replace(chr(10), '<br>')}"
+        f"{summary_text.replace(chr(10), '<br>')}"
         "</div>",
         unsafe_allow_html=True,
     )
