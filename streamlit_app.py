@@ -121,6 +121,20 @@ st.markdown(
 .css-k1vhr4, .css-1siy2j2, .css-h5rgaw {
   padding: 0;
 }
+.stSidebar [data-testid="stSidebarToggle"] button {
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.4);
+  transition: color .2s ease, background .2s ease;
+}
+.stSidebar [data-testid="stSidebarToggle"][aria-pressed="true"] button {
+  background: #0f172a;
+  color: #fff;
+}
+.stSidebar [data-testid="stSidebarToggle"][aria-pressed="false"] button {
+  background: #fff;
+  color: #0f172a;
+}
+.css-1vq4p4v {background: #fff;}
 </style>
 """,
     unsafe_allow_html=True,
