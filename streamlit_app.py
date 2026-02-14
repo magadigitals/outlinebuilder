@@ -101,6 +101,9 @@ st.markdown(
   line-height: 1.5;
   white-space: pre-line;
 }
+.stSubheader, .stCaption, .stMarkDown h1, .stMarkDown h2 {
+  color: #0f172a !important;
+}
 .stApp header[data-testid="stHeader"],
 .stApp header[data-testid="stToolbar"],
 .stApp header > div[data-testid="stToolbar"] {
