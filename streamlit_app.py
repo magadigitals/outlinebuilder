@@ -101,6 +101,17 @@ st.markdown(
   line-height: 1.5;
   white-space: pre-line;
 }
+.stApp header[data-testid="stHeader"],
+.stApp header[data-testid="stToolbar"],
+.stApp header > div[data-testid="stToolbar"] {
+  display: none;
+}
+#MainMenu {
+  display: none;
+}
+.css-k1vhr4, .css-1siy2j2, .css-h5rgaw {
+  padding: 0;
+}
 </style>
 """,
     unsafe_allow_html=True,
