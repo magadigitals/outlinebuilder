@@ -672,7 +672,7 @@ They must add specific new information: types, causes, who gets it, risk factors
 
 META TAG:
 - Use provided meta title EXACTLY
-- Meta description: 140-160 chars, active voice, ends with CTA, no question start
+- Meta description: 140-160 chars, neutral informative tone, active voice, avoid motivational CTAs, no question start
 
 OUTPUT FORMAT — ONLY this, nothing else:
 
