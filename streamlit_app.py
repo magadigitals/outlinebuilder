@@ -636,28 +636,28 @@ if run_stage1_clicked:
 if st.session_state.last_error:
     st.error(st.session_state.last_error)
 
-left, right = st.columns([1.15, 0.85])
-
-with left:
-    st.subheader("Stage 1: Distillation")
-    if not st.session_state.distillation:
-        st.info("Run Stage 1 to generate the analysis report.")
-    else:
-        st.caption("Review and edit before approval.")
-        sanitized = st.session_state.approved_distillation or st.session_state.distillation
-        preview = sanitized.replace("\n", "<br>") if sanitized else "No distillation yet."
-        st.markdown(f"<div class='distillation-panel'>{preview}</div>", unsafe_allow_html=True)
+with st.container():
+    c_left, c_right = st.columns([1.1, 0.9])
+    with c_left:
+        st.subheader("Stage 1: Distillation at a glance")
+        sanitized = ""
+        if st.session_state.distillation:
+            sanitized = st.session_state.approved_distillation or st.session_state.distillation
+            preview = sanitized.replace("\n", "<br>") if sanitized else "No distillation yet."
+            st.markdown(f"<div class='distillation-panel'>{preview}</div>", unsafe_allow_html=True)
+        else:
+            st.info("Run Stage 1 to surface the research summary here.")
         edited = st.text_area(
             "Approved distillation",
             value=sanitized,
-            height=360,
+            height=260,
             key="distill_editor",
         )
 
-        a1, a2, a3 = st.columns(3)
-        approve_clicked = a1.button("Approve + Build Outline", type="primary", use_container_width=True)
-        regen_stage1_clicked = a2.button("Regenerate Stage 1", use_container_width=True)
-        rebuild_research_clicked = a3.button("Re-run Research", use_container_width=True)
+        btn_row = st.columns(3)
+        approve_clicked = btn_row[0].button("Approve + Build Outline", type="primary", use_container_width=True)
+        regen_stage1_clicked = btn_row[1].button("Regenerate Stage 1", use_container_width=True)
+        rebuild_research_clicked = btn_row[2].button("Re-run Research", use_container_width=True)
 
         if approve_clicked:
             st.session_state.approved_distillation = edited.strip() or st.session_state.distillation
@@ -686,33 +686,33 @@ with left:
             st.session_state.last_error = err or ""
             st.rerun()
 
-with right:
-    st.subheader("Pipeline Telemetry")
-    st.markdown(f"<div class='small'>Model: <code>{ob.AI_MODEL}</code></div>", unsafe_allow_html=True)
-    st.markdown(f"<div class='small'>Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</div>", unsafe_allow_html=True)
+    with c_right:
+        st.subheader("Pipeline telemetry")
+        st.markdown(f"<div class='small'>Model: <code>{ob.AI_MODEL}</code></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='small'>Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</div>", unsafe_allow_html=True)
 
-    competitors = st.session_state.competitors or []
-    scraped = st.session_state.scraped or []
-    success_scrapes = sum(1 for x in scraped if x.get("headings")) if scraped else 0
+        competitors = st.session_state.competitors or []
+        scraped = st.session_state.scraped or []
+        success_scrapes = sum(1 for x in scraped if x.get("headings")) if scraped else 0
 
-    st.markdown(
-        f"""
+        st.markdown(
+            f"""
 <div class="card">
   <div class="kicker">SERP Competitors</div>
   <div class="metric">{len(competitors)}</div>
   <div class="small">{success_scrapes} successfully scraped</div>
 </div>
 """,
-        unsafe_allow_html=True,
-    )
+            unsafe_allow_html=True,
+        )
 
-    if competitors:
-        with st.expander("Top competitor domains", expanded=False):
-            for c in competitors:
-                st.write(f"- {c['domain']}")
+        if competitors:
+            with st.expander("Top competitor domains", expanded=False):
+                for c in competitors:
+                    st.write(f"- {c['domain']}")
 
-    with st.expander("Execution logs", expanded=False):
-        st.code(st.session_state.log_text or "No logs yet.", language="text")
+        with st.expander("Execution logs", expanded=False):
+            st.code(st.session_state.log_text or "No logs yet.", language="text")
 
 st.divider()
 
