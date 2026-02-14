@@ -104,6 +104,9 @@ st.markdown(
 .stSubheader, .stCaption, .stMarkDown h1, .stMarkDown h2 {
   color: #0f172a !important;
 }
+.block-container h1, .block-container h2, .block-container h3 {
+  color: #0f172a !important;
+}
 .stApp header[data-testid="stHeader"],
 .stApp header[data-testid="stToolbar"],
 .stApp header > div[data-testid="stToolbar"] {
