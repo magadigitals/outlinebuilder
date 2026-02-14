@@ -790,7 +790,7 @@ else:
     md_blob = build_md_blob(st.session_state.topic, st.session_state.brief)
     txt_blob = build_txt_blob(st.session_state.topic, st.session_state.brief)
 
-    x1, x2 = st.columns(2)
+    x1, x2, x3 = st.columns(3)
     x1.download_button(
         "Download Markdown",
         data=md_blob,
