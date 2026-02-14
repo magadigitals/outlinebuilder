@@ -716,10 +716,10 @@ with right:
 
 st.divider()
 
-st.subheader("Stage 2: Outline + Feedback")
-if not st.session_state.brief:
-    st.info("Approve Stage 1 to generate Stage 2 outline.")
+if not st.session_state.distillation:
+    st.caption("Run Stage 1 to reveal the distillation report and unlock Stage 2.")
 else:
+    st.subheader("Stage 2: Outline + Feedback")
     st.success("Outline generated and validated.")
 
     d1, d2, d3 = st.columns(3)
@@ -768,7 +768,6 @@ else:
             st.session_state.meta_title,
             path,
         )
-        st.rerun()
 
     feedback = st.text_area("Feedback to apply", placeholder="e.g., tighten H2 flow, add section on differential diagnosis, simplify title", height=110)
     if st.button("Apply Feedback", type="primary"):
@@ -791,7 +790,7 @@ else:
     md_blob = build_md_blob(st.session_state.topic, st.session_state.brief)
     txt_blob = build_txt_blob(st.session_state.topic, st.session_state.brief)
 
-    x1, x2, x3 = st.columns(3)
+    x1, x2 = st.columns(2)
     x1.download_button(
         "Download Markdown",
         data=md_blob,
@@ -821,9 +820,7 @@ else:
     else:
         for item in st.session_state.history:
             with st.expander(f"{item['action']} • {item['timestamp']}", expanded=False):
-                st.markdown(
-                    f"{item['meta_title'][:120]}"
-                )
+                st.markdown(f"{item['meta_title'][:120]}")
                 st.caption(f"Path: `{item['path']}`")
 
                 h1, h2, h3, h4 = st.columns(4)
