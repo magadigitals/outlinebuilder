@@ -228,6 +228,69 @@ def validate_keys():
     return missing
 
 
+def render_hero():
+    st.markdown(
+        """
+<div class="hero-panel">
+  <div>
+    <div class="hero-kicker">SUPERSCRIPT STUDIO</div>
+    <h1>Outline Builder V6.1</h1>
+    <p>Research-driven outlines with real-time telemetry, approval prompts, and clean feedback flow.</p>
+  </div>
+  <div class="hero-highlight">
+    <div class="hero-highlight__label">Pipeline health</div>
+    <div class="hero-highlight__value">online</div>
+    <div class="hero-highlight__note">Last sync: {timestamp}</div>
+  </div>
+</div>
+""".replace("{timestamp}", datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+        unsafe_allow_html=True,
+    )
+
+
+def render_stage_tracker():
+    cols = st.columns(4, gap="large")
+    titles = ["Research", "Distillation", "Approved", "Final outline"]
+    keys = ["research", "distillation", "approved", "final"]
+    for col, title, key in zip(cols, titles, keys):
+        status = st.session_state.stage_status.get(key, "waiting")
+        badge = badge_class_for_status(status)
+        label = status.title()
+        col.markdown(
+            f"<div class='tracker-card'><div class='tracker-title'>{title}</div>"
+            f"<span class='{badge}'>{label}</span></div>",
+            unsafe_allow_html=True,
+        )
+
+
+def render_summary_panel(summary=""):
+    if summary:
+        cleaned = summary.replace("\n", "<br>")
+        st.markdown(
+            "<div class='distillation-panel'>"
+            "<div class='panel-title'>Research distillation</div>"
+            f"{cleaned}"
+            "</div>",
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            "<div class='distillation-panel distillation-panel--empty'>"
+            "<div class='panel-title'>Research distillation</div>"
+            "<div class='panel-empty'>Run Stage 1 to surface the research summary right here.</div>"
+            "</div>",
+            unsafe_allow_html=True,
+        )
+
+
+def render_actions():
+    cols = st.columns(3, gap="large")
+    approve = cols[0].button("Approve + Build Outline", type="primary", use_container_width=True)
+    regen = cols[1].button("Regenerate Stage 1", use_container_width=True)
+    rerun = cols[2].button("Re-run Research", use_container_width=True)
+    return approve, regen, rerun
+
+
 def apply_override_keys():
     gemini = st.session_state.override_gemini_key.strip()
     serp = st.session_state.override_serpapi_key.strip()
@@ -601,118 +664,70 @@ with st.sidebar:
 
     apply_override_keys()
 
-# Status timeline
-c1, c2, c3, c4 = st.columns(4)
-c1.markdown(render_stage_card("1. Research", "research"), unsafe_allow_html=True)
-c2.markdown(render_stage_card("2. Distillation", "distillation"), unsafe_allow_html=True)
-c3.markdown(render_stage_card("3. Approved", "approved"), unsafe_allow_html=True)
-c4.markdown(render_stage_card("4. Final Outline", "final"), unsafe_allow_html=True)
-
-if st.session_state.distillation or st.session_state.raw_distillation:
-    summary_text = (
-        st.session_state.distillation
-        or st.session_state.raw_distillation
-        or "Research summary unavailable."
-    )
-    st.markdown(
-        "<div class='distillation-panel'>"
-        "<strong>Research distillation</strong><br>"
-        f"{summary_text.replace(chr(10), '<br>')}"
-        "</div>",
-        unsafe_allow_html=True,
-    )
+render_hero()
+render_stage_tracker()
+summary_text = (
+    st.session_state.approved_distillation
+    or st.session_state.distillation
+    or st.session_state.raw_distillation
+)
+render_summary_panel(summary_text)
+edited = st.text_area(
+    "Approved distillation",
+    value=summary_text,
+    height=260,
+    key="distill_editor",
+)
 
 if run_stage1_clicked:
     if not st.session_state.topic.strip():
         st.error("Enter a topic before running Stage 1.")
     else:
         err = run_stage1_pipeline(st.session_state.topic.strip(), st.session_state.location.strip() or "United States")
-        if err:
-            st.session_state.last_error = err
-        else:
-            st.session_state.last_error = ""
+        st.session_state.last_error = err or ""
         st.rerun()
 
 if st.session_state.last_error:
     st.error(st.session_state.last_error)
 
+approve_btn, regen_btn, rerun_btn = render_actions()
+if approve_btn:
+    st.session_state.approved_distillation = edited.strip() or summary_text
+    err = generate_outline_from_approved(st.session_state.topic.strip(), st.session_state.approved_distillation)
+    st.session_state.last_error = err or ""
+    st.rerun()
+if regen_btn or rerun_btn:
+    err = run_stage1_pipeline(st.session_state.topic.strip(), st.session_state.location.strip() or "United States")
+    st.session_state.last_error = err or ""
+    st.rerun()
+
 with st.container():
-    c_left, c_right = st.columns([1.1, 0.9])
-    with c_left:
-        st.subheader("Stage 1: Distillation at a glance")
-        sanitized = ""
-        if st.session_state.distillation:
-            sanitized = st.session_state.approved_distillation or st.session_state.distillation
-            preview = sanitized.replace("\n", "<br>") if sanitized else "No distillation yet."
-            st.markdown(f"<div class='distillation-panel'>{preview}</div>", unsafe_allow_html=True)
-        else:
-            st.info("Run Stage 1 to surface the research summary here.")
-        edited = st.text_area(
-            "Approved distillation",
-            value=sanitized,
-            height=260,
-            key="distill_editor",
-        )
+    st.subheader("Pipeline telemetry")
+    st.markdown(f"<div class='small'>Model: <code>{ob.AI_MODEL}</code></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='small'>Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</div>", unsafe_allow_html=True)
 
-        btn_row = st.columns(3)
-        approve_clicked = btn_row[0].button("Approve + Build Outline", type="primary", use_container_width=True)
-        regen_stage1_clicked = btn_row[1].button("Regenerate Stage 1", use_container_width=True)
-        rebuild_research_clicked = btn_row[2].button("Re-run Research", use_container_width=True)
+    competitors = st.session_state.competitors or []
+    scraped = st.session_state.scraped or []
+    success_scrapes = sum(1 for x in scraped if x.get("headings")) if scraped else 0
 
-        if approve_clicked:
-            st.session_state.approved_distillation = edited.strip() or st.session_state.distillation
-            err = generate_outline_from_approved(st.session_state.topic.strip(), st.session_state.approved_distillation)
-            st.session_state.last_error = err or ""
-            st.rerun()
-
-        if regen_stage1_clicked:
-            dist = run_with_logs(
-                ob.run_stage1_distillation,
-                st.session_state.topic.strip(),
-                st.session_state.serp_data,
-                st.session_state.competitor_log,
-                st.session_state.serp_summary,
-            )
-            if isinstance(dist, str) and dist.startswith("ERROR"):
-                st.session_state.last_error = dist
-            else:
-                st.session_state.distillation = dist
-                st.session_state.approved_distillation = ""
-                st.session_state.last_error = ""
-            st.rerun()
-
-        if rebuild_research_clicked:
-            err = run_stage1_pipeline(st.session_state.topic.strip(), st.session_state.location.strip() or "United States")
-            st.session_state.last_error = err or ""
-            st.rerun()
-
-    with c_right:
-        st.subheader("Pipeline telemetry")
-        st.markdown(f"<div class='small'>Model: <code>{ob.AI_MODEL}</code></div>", unsafe_allow_html=True)
-        st.markdown(f"<div class='small'>Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</div>", unsafe_allow_html=True)
-
-        competitors = st.session_state.competitors or []
-        scraped = st.session_state.scraped or []
-        success_scrapes = sum(1 for x in scraped if x.get("headings")) if scraped else 0
-
-        st.markdown(
-            f"""
+    st.markdown(
+        f"""
 <div class="card">
   <div class="kicker">SERP Competitors</div>
   <div class="metric">{len(competitors)}</div>
   <div class="small">{success_scrapes} successfully scraped</div>
 </div>
 """,
-            unsafe_allow_html=True,
-        )
+        unsafe_allow_html=True,
+    )
 
-        if competitors:
-            with st.expander("Top competitor domains", expanded=False):
-                for c in competitors:
-                    st.write(f"- {c['domain']}")
+    if competitors:
+        with st.expander("Top competitor domains", expanded=False):
+            for c in competitors:
+                st.write(f"- {c['domain']}")
 
-        with st.expander("Execution logs", expanded=False):
-            st.code(st.session_state.log_text or "No logs yet.", language="text")
+    with st.expander("Execution logs", expanded=False):
+        st.code(st.session_state.log_text or "No logs yet.", language="text")
 
 st.divider()
 
