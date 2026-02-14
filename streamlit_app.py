@@ -110,7 +110,10 @@ st.markdown(
 .stApp header[data-testid="stHeader"],
 .stApp header[data-testid="stToolbar"],
 .stApp header > div[data-testid="stToolbar"] {
-  display: none;
+  background: transparent;
+  box-shadow: none;
+  height: auto;
+  display: block;
 }
 #MainMenu {
   display: none;
